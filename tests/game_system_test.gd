@@ -4,6 +4,9 @@ const Save = preload("res://scripts/save_manager.gd")
 const World = preload("res://scripts/world_simulation.gd")
 const Story = preload("res://scripts/story_engine.gd")
 const Catalog = preload("res://scripts/content_catalog.gd")
+const GameScript = preload("res://scripts/game.gd")
+const WorldBuilderScript = preload("res://scripts/world_builder.gd")
+const PlayerControllerScript = preload("res://scripts/player_controller.gd")
 
 func _initialize() -> void:
     var data := {
