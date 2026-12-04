@@ -58,11 +58,16 @@ jobs:
         run: |
           SDKMANAGER="$(find /usr/lib/android-sdk "$HOME" -type f -name sdkmanager 2>/dev/null | head -n 1)"
           if [ -z "$SDKMANAGER" ]; then
-            echo "Android SDK command-line manager was not found."
-            find /usr/lib/android-sdk -maxdepth 3 -type d -print | head -n 80
-            exit 1
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl --fail --location --retry 5 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip --output /tmp/android-cmdline-tools.zip
+            mkdir -p /tmp/android-cmdline-tools
+            unzip -q /tmp/android-cmdline-tools.zip -d /tmp/android-cmdline-tools
+            mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+            cp -R /tmp/android-cmdline-tools/cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           fi
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "build-tools;33.0.2" "platforms;android-33" "cmdline-tools;latest" || true
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "build-tools;33.0.2" "platforms;android-33" "cmdline-tools;latest" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
           test -d "$ANDROID_HOME/build-tools/33.0.2"
 
       - name: Import and validate Godot project
