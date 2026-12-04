@@ -33,9 +33,9 @@ func _build_ui() -> void:
     add_child(root_ui)
     var panel := PanelContainer.new()
     panel.anchor_left = 0.02
-    panel.anchor_top = 0.025
+    panel.anchor_top = 0.48
     panel.anchor_right = 0.98
-    panel.anchor_bottom = 0.97
+    panel.anchor_bottom = 0.98
     root_ui.add_child(panel)
     var scroll := ScrollContainer.new()
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -93,6 +93,16 @@ func _build_ui() -> void:
     _add_button(column, "LEARNER & FAMILY PROFILE", _show_profile)
     _add_button(column, "TEACHER DASHBOARD & REPORT", _show_teacher)
     _add_button(column, "SAVE PROGRESS", _save_progress)
+    var movement_label := Label.new()
+    movement_label.text = "TOUCH MOVEMENT CONTROLS"
+    column.add_child(movement_label)
+    var movement_row := HBoxContainer.new()
+    column.add_child(movement_row)
+    _add_hold_button(movement_row, "◀", "move_left")
+    _add_hold_button(movement_row, "▲", "move_forward")
+    _add_hold_button(movement_row, "▼", "move_back")
+    _add_hold_button(movement_row, "▶", "move_right")
+    _add_hold_button(movement_row, "JUMP", "jump")
     answer_box = VBoxContainer.new()
     column.add_child(answer_box)
 
@@ -104,6 +114,15 @@ func _add_button(parent: Node, caption: String, action: Callable) -> Button:
     button.pressed.connect(action)
     parent.add_child(button)
     return button
+
+func _add_hold_button(parent: Node, caption: String, action_name: String) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = Vector2(52, 48)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.button_down.connect(func(): Input.action_press(action_name))
+    button.button_up.connect(func(): Input.action_release(action_name))
+    parent.add_child(button)
 
 func _show_home() -> void:
     question_active = false
