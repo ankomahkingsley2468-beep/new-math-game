@@ -25,6 +25,11 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Install download and archive utilities
+        run: |
+          apt-get update
+          apt-get install -y curl unzip
+
       - name: Install matching Godot export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
