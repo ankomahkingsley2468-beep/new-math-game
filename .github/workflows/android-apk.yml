@@ -83,6 +83,10 @@ jobs:
           adb start-server
           adb devices
           godot --headless --editor --path . --install-android-build-template --quit
+          echo 'Project directories after template installation:'
+          find . -maxdepth 4 -type d | sort | head -200
+          echo 'Godot user data directories:'
+          find "$HOME/.local/share/godot" -maxdepth 5 -type d 2>/dev/null | head -100
           test -d android/build
 
       - name: Export Android APK
