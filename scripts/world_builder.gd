@@ -10,6 +10,8 @@ static func build(parent: Node3D) -> void:
     _build_town(parent)
     _build_greenery(parent)
     _build_street_furniture(parent)
+    _build_parked_vehicles(parent)
+    _build_town_people(parent)
     _build_player(parent)
 
 static func _build_lighting(parent: Node3D) -> void:
@@ -214,3 +216,50 @@ static func _avatar_sphere(parent: Node3D, pos: Vector3, radius: float, tint: St
     node.position = pos
     node.material_override = _mat(tint)
     parent.add_child(node)
+
+
+static func _build_parked_vehicles(parent: Node3D) -> void:
+    _make_car(parent, Vector3(-3.2, 0.12, -9.0), "#287eb5", 0.0)
+    _make_car(parent, Vector3(3.1, 0.12, -35.0), "#d8a43d", 180.0)
+    _make_car(parent, Vector3(-3.2, 0.12, -61.0), "#b94f45", 0.0)
+
+static func _make_car(parent: Node3D, pos: Vector3, tint: String, turn: float) -> void:
+    var car := Node3D.new()
+    car.position = pos
+    car.rotation_degrees.y = turn
+    parent.add_child(car)
+    _box(car, Vector3(0, 0.62, 0), Vector3(2.0, 0.82, 3.8), tint)
+    _box(car, Vector3(0, 1.18, -0.12), Vector3(1.62, 0.62, 1.9), "#8fc4d2")
+    _box(car, Vector3(0, 0.24, 1.94), Vector3(1.72, 0.22, 0.12), "#f5e5b0")
+    _box(car, Vector3(0, 0.24, -1.94), Vector3(1.72, 0.22, 0.12), "#c94d43")
+    for side in [-1.0, 1.0]:
+        for axle in [-1.18, 1.18]:
+            var wheel := MeshInstance3D.new()
+            var wheel_mesh := CylinderMesh.new()
+            wheel_mesh.top_radius = 0.36
+            wheel_mesh.bottom_radius = 0.36
+            wheel_mesh.height = 0.20
+            wheel.mesh = wheel_mesh
+            wheel.position = Vector3(side * 1.02, 0.38, axle)
+            wheel.rotation_degrees.z = 90.0
+            wheel.material_override = _mat("#25282c")
+            car.add_child(wheel)
+
+static func _build_town_people(parent: Node3D) -> void:
+    var outfits := ["#b94e43", "#3d7894", "#d49b36", "#4c875c", "#855b9a"]
+    for i in range(7):
+        var x := -7.2 if i % 2 == 0 else 7.2
+        var z := 18.0 - float(i) * 11.5
+        _make_pedestrian(parent, Vector3(x, 0, z), outfits[i % outfits.size()], i)
+
+static func _make_pedestrian(parent: Node3D, pos: Vector3, shirt_color: String, index: int) -> void:
+    var person := Node3D.new()
+    person.position = pos
+    person.rotation_degrees.y = 155.0 if index % 2 == 0 else 205.0
+    parent.add_child(person)
+    _avatar_capsule(person, Vector3(0, 0.82, 0), 0.20, 0.82, shirt_color)
+    _avatar_sphere(person, Vector3(0, 1.48, 0), 0.19, "#8e5c43" if index % 2 == 0 else "#6e4738")
+    _avatar_capsule(person, Vector3(-0.23, 0.82, 0), 0.075, 0.62, "#b9784d")
+    _avatar_capsule(person, Vector3(0.23, 0.82, 0), 0.075, 0.62, "#b9784d")
+    _avatar_capsule(person, Vector3(-0.10, 0.28, 0), 0.09, 0.52, "#344b78")
+    _avatar_capsule(person, Vector3(0.10, 0.28, 0), 0.09, 0.52, "#344b78")
