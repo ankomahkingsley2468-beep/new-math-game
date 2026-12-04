@@ -19,56 +19,50 @@ jobs:
   export-android:
     name: Validate and export Android APK
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install download and archive utilities
-        run: |
-          apt-get update
-          apt-get install -y curl unzip
+      - name: Install Java and utilities
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip
 
-      - name: Install matching Godot export templates
+      - name: Install Godot 4.3 and matching export templates
         run: |
+          curl --fail --location --retry 5 --retry-all-errors https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
-          curl --fail --location --retry 5 --retry-all-errors --continue-at - https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz --output /tmp/godot-templates.tpz
+          curl --fail --location --retry 5 --retry-all-errors https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/godot-templates.tpz
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
           cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          godot --version
 
-      - name: Configure Java and Android signing for debug build
+      - name: Configure Android SDK
         run: |
-          export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
-          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
-          keytool -genkeypair -v -keystore /tmp/uma-debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          echo "ANDROID_HOME=/usr/lib/android-sdk" >> "$GITHUB_ENV"
-
-      - name: Configure Godot Android SDK paths
-        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl --fail --location --retry 5 --retry-all-errors https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/android-cmdline-tools.zip
+          unzip -q /tmp/android-cmdline-tools.zip -d /tmp/android-cmdline-tools
+          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+          cp -R /tmp/android-cmdline-tools/cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "build-tools;33.0.2" "platforms;android-33" "cmdline-tools;latest" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+          test -d "$ANDROID_HOME/build-tools/33.0.2"
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
-          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
-
-      - name: Install Android SDK components
-        run: |
-          SDKMANAGER="$(find /usr/lib/android-sdk "$HOME" -type f -name sdkmanager 2>/dev/null | head -n 1)"
-          if [ -z "$SDKMANAGER" ]; then
-            mkdir -p "$ANDROID_HOME/cmdline-tools"
-            curl --fail --location --retry 5 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip --output /tmp/android-cmdline-tools.zip
-            mkdir -p /tmp/android-cmdline-tools
-            unzip -q /tmp/android-cmdline-tools.zip -d /tmp/android-cmdline-tools
-            mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
-            cp -R /tmp/android-cmdline-tools/cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
-            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          fi
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "build-tools;33.0.2" "platforms;android-33" "cmdline-tools;latest" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
-          test -d "$ANDROID_HOME/build-tools/33.0.2"
+          keytool -genkeypair -v -keystore /tmp/uma-debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Import and validate Godot project
         run: |
@@ -83,7 +77,10 @@ jobs:
           godot --headless --path . --export-debug "Android" build/Ultimate-Maths-Adventure-debug.apk
 
       - name: Verify APK exists
-        run: test -s build/Ultimate-Maths-Adventure-debug.apk
+        run: |
+          test -s build/Ultimate-Maths-Adventure-debug.apk
+          file build/Ultimate-Maths-Adventure-debug.apk
+          unzip -t build/Ultimate-Maths-Adventure-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
