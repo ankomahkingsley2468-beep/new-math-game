@@ -33,7 +33,7 @@ func _build_ui() -> void:
     add_child(root_ui)
     var panel := PanelContainer.new()
     panel.anchor_left = 0.02
-    panel.anchor_top = 0.48
+    panel.anchor_top = 0.60
     panel.anchor_right = 0.98
     panel.anchor_bottom = 0.98
     root_ui.add_child(panel)
