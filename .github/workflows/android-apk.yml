@@ -17,19 +17,41 @@ permissions:
 
 jobs:
   export-android:
-    name: Export Godot Android APK
+    name: Validate and export Android APK
     runs-on: ubuntu-latest
     container:
       image: barichello/godot-ci:4.3
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-      - name: Import project assets
-        run: godot --headless --editor --path . --quit
+
+      - name: Install matching Godot export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          wget -q https://downloads.tuxfamily.org/godotengine/4.3/Godot_v4.3-stable_export_templates.tpz -O /tmp/godot-templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Configure Java and Android signing for debug build
+        run: |
+          export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          keytool -genkeypair -v -keystore /tmp/uma-debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "ANDROID_HOME=/usr/lib/android-sdk" >> "$GITHUB_ENV"
+
+      - name: Import and validate Godot project
+        run: |
+          godot --headless --editor --path . --quit
+          godot --headless --path . --quit-after 5
+
       - name: Export Android APK
         run: |
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/Ultimate-Maths-Adventure-debug.apk
+
+      - name: Verify APK exists
+        run: test -s build/Ultimate-Maths-Adventure-debug.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
