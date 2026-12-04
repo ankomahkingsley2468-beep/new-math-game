@@ -6,10 +6,10 @@ The full approved scope is retained here. A stage is only marked complete after 
 |---|---|---|
 | 1 | Project foundation and Godot project structure | In progress |
 | 2 | Mobile controls and graphics settings | In progress — touch movement controls added; graphics presets still required |
-| 3 | Environment and character improvements | In progress — procedural town and basic avatar only |
+| 3 | Environment and character improvements | In progress — procedural town with building facades, shop signs, road markings, trees and street furniture; visual polish still required |
 | 4 | 3D asset integration | Not complete — external production-quality assets not yet integrated |
 | 5 | Gameplay reliability, save and mission flow | In progress — local save and mission progression added; full test pass pending |
-| 6 | Professional character models and animation | Not started |
+| 6 | Professional character models and animation | In progress — new stylised multi-part explorer prototype committed; rigging, movement animation and production-quality model still required |
 | 7 | African-inspired city environment | In progress — procedural placeholder town, not final art |
 | 8 | Natural environment | In progress — basic trees and ground only |
 | 9 | Vehicles and interactive objects | Not started |
@@ -22,7 +22,7 @@ The full approved scope is retained here. A stage is only marked complete after 
 | 16 | Fully Dynamic Story Universe | In progress — reputation choices added; persistent branching story and generational NPC memory not complete |
 | 17 | Family and student profiles | In progress — single local learner profile; multiple family profiles not complete |
 | 18 | Teacher and school dashboard | In progress — local dashboard, class code, assignments and text report; multi-device sync and richer exports not complete |
-| 19 | Optimisation, testing, security and device compatibility | Not started — automated smoke test being added |
+| 19 | Optimisation, testing, security and device compatibility | In progress — CI validates/imports project and exports APK; runtime/device testing and performance profiling still required |
 | 20 | Final Android release, signing, APK and update/backup system | Not complete — CI build and release validation pending |
 
 ## Important release rule
