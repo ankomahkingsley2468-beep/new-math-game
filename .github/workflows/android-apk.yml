@@ -10,6 +10,7 @@ on:
       - '**.tres'
       - '**.godot'
       - 'export_presets.cfg'
+      - 'project.godot'
       - '.github/workflows/android-apk.yml'
 
 permissions:
@@ -74,7 +75,10 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/Ultimate-Maths-Adventure-debug.apk
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/tmp/uma-debug.keystore \
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey \
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android \
+          godot --headless --verbose --path . --export-debug "Android" build/Ultimate-Maths-Adventure-debug.apk
 
       - name: Verify APK exists
         run: |
