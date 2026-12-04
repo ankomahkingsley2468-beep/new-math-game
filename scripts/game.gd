@@ -92,6 +92,8 @@ func _build_ui() -> void:
     _add_button(column, "SHOW HINT", _show_hint)
     _add_button(column, "LEARNER & FAMILY PROFILE", _show_profile)
     _add_button(column, "TEACHER DASHBOARD & REPORT", _show_teacher)
+    _add_button(column, "TOWN SHOP & INVENTORY", _show_shop)
+    _add_button(column, "SCHOOL MODE / CLASS CODE", _toggle_school_mode)
     _add_button(column, "SAVE PROGRESS", _save_progress)
     var movement_label := Label.new()
     movement_label.text = "TOUCH MOVEMENT CONTROLS"
@@ -166,15 +168,15 @@ func _check_answer(choice_index: int) -> void:
         if not already_completed:
             profile.completed.append(mission_id)
             profile.coins = int(profile.coins) + int(current_mission.reward)
-            profile.morality = mini(100, int(profile.morality) + 1)
         profile.level_index = mini(14, selected_level + 1)
-        profile.world_day = int(profile.world_day) + 1
+        var town_change := WorldSimulation.advance_day(profile)
         _save_progress()
-        feedback_label.text = "Correct! Community task completed. You earned %d coins. %s" % [int(current_mission.reward) if not already_completed else 0, "Great reasoning!"]
+        var reward := int(current_mission.reward) if not already_completed else 0
+        feedback_label.text = "Correct! You earned %d coins. %s" % [reward, str(town_change.weather) + " weather in town today."]
         coins_label.text = "Coins: %d   |   Missions completed: %d / 90" % [int(profile.coins), profile.completed.size()]
         _clear_answers()
-        _add_button(answer_box, "NEXT MISSION", _next_mission)
-        _add_button(answer_box, "BACK TO ADVENTURE", _show_home)
+        _add_button(answer_box, "SHARE WITH THE COMMUNITY", _resolve_choice.bind("share"))
+        _add_button(answer_box, "KEEP MY REWARD", _resolve_choice.bind("save"))
     else:
         feedback_label.text = "Not quite. Try another answer, or use SHOW HINT. You can retry without losing coins."
 
@@ -195,6 +197,44 @@ func _show_hint() -> void:
     else:
         feedback_label.text = "Start a mission first. Hints are available during every mission."
 
+func _resolve_choice(choice: String) -> void:
+    feedback_label.text = StoryEngine.resolve_community_choice(choice, profile)
+    _save_progress()
+    info_label.text = StoryEngine.next_story_beat(profile) + "\\n\\n" + WorldSimulation.describe_town(profile)
+    _clear_answers()
+    _add_button(answer_box, "NEXT MISSION", _next_mission)
+    _add_button(answer_box, "BACK TO ADVENTURE", _show_home)
+
+func _show_shop() -> void:
+    question_active = false
+    info_label.text = "TOWN SHOP\\nSpend your earned coins on useful items for your journey. Purchases are saved offline."
+    feedback_label.text = "Your inventory: " + str(profile.get("inventory", []))
+    _clear_answers()
+    _add_button(answer_box, "Buy a learning book - 15 coins", _buy_item.bind("Learning Book", 15))
+    _add_button(answer_box, "Buy farm seeds - 10 coins", _buy_item.bind("Farm Seeds", 10))
+    _add_button(answer_box, "Buy a bicycle - 40 coins", _buy_item.bind("Bicycle", 40))
+    _add_button(answer_box, "BACK", _show_home)
+
+func _buy_item(item_name: String, price: int) -> void:
+    if int(profile.coins) < price:
+        feedback_label.text = "Not enough coins yet. Complete more missions to earn coins."
+        return
+    profile.coins = int(profile.coins) - price
+    var inventory: Array = profile.get("inventory", [])
+    inventory.append(item_name)
+    profile.inventory = inventory
+    _save_progress()
+    coins_label.text = "Coins: %d" % int(profile.coins)
+    feedback_label.text = item_name + " added to your inventory."
+    
+func _toggle_school_mode() -> void:
+    profile.school_mode = not bool(profile.get("school_mode", false))
+    if profile.school_mode and str(profile.get("school_code", "")).is_empty():
+        profile.school_code = "UMA-" + str(randi_range(1000, 9999))
+    _save_progress()
+    info_label.text = "SCHOOL MODE: %s\\nClass code: %s\\nAssignments saved on this device: %d\\n\\nThis offline classroom profile is local to this device. Online teacher-to-student synchronisation still needs a server connection." % [str(profile.school_mode), str(profile.school_code), profile.get("assignments", []).size()]
+    feedback_label.text = "School mode setting saved."
+
 func _show_profile() -> void:
     profile.player_name = player_name_input.text.strip_edges()
     if profile.player_name.is_empty():
@@ -209,8 +249,16 @@ func _show_teacher() -> void:
     info_label.text = "TEACHER DASHBOARD\nLearner: %s\nClass: %d\nCompleted missions: %d / 90\nCoins earned: %d\n\nThis local dashboard shows progress on this device. Export a text report for a teacher or parent to review." % [str(profile.player_name), selected_class + 1, profile.completed.size(), int(profile.coins)]
     feedback_label.text = "Teacher report export is available below."
     _clear_answers()
+    _add_button(answer_box, "ASSIGN CURRENT LEVEL", _assign_current_level)
     _add_button(answer_box, "EXPORT REPORT", _export_report)
     _add_button(answer_box, "BACK", _show_home)
+
+func _assign_current_level() -> void:
+    var assignments: Array = profile.get("assignments", [])
+    assignments.append({"class": selected_class + 1, "level": selected_level + 1, "mission_id": str(missions[selected_class * 15 + selected_level].id)})
+    profile.assignments = assignments
+    _save_progress()
+    feedback_label.text = "Level %d in Class %d added to this device's assignment list." % [selected_level + 1, selected_class + 1]
 
 func _export_report() -> void:
     var file := FileAccess.open("user://learner_report.txt", FileAccess.WRITE)
