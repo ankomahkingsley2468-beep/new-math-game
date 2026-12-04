@@ -42,6 +42,7 @@ jobs:
       - name: Import and validate Godot project
         run: |
           godot --headless --editor --path . --quit
+          godot --headless --path . --script tests/mission_catalog_test.gd
           godot --headless --path . --quit-after 5
 
       - name: Export Android APK
