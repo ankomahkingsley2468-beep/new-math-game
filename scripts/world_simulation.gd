@@ -8,7 +8,7 @@ static func advance_day(profile: Dictionary) -> Dictionary:
     profile.market_index = clampi(int(profile.get("market_index", 100)) + randi_range(-4, 5), 80, 125)
     var memories: Dictionary = profile.get("npc_memory", {})
     var npc_names := ["Ama the trader", "Kojo the builder", "Esi the farmer", "Yaw the driver"]
-    var npc := npc_names[(int(profile.world_day) - 1) % npc_names.size()]
+    var npc: String = npc_names[(int(profile.world_day) - 1) % npc_names.size()]
     memories[npc] = "Remembered your visit on town day %d." % int(profile.world_day)
     profile.npc_memory = memories
     return {
