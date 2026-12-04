@@ -54,12 +54,28 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
+      - name: Install Android SDK components
+        run: |
+          SDKMANAGER="$(find /usr/lib/android-sdk "$HOME" -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK command-line manager was not found."
+            find /usr/lib/android-sdk -maxdepth 3 -type d -print | head -n 80
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "build-tools;33.0.2" "platforms;android-33" "cmdline-tools;latest" || true
+          test -d "$ANDROID_HOME/build-tools/33.0.2"
+
       - name: Import and validate Godot project
         run: |
           godot --headless --editor --path . --quit
           godot --headless --path . --script tests/mission_catalog_test.gd
           godot --headless --path . --script tests/game_system_test.gd
           godot --headless --path . --quit-after 5
+
+      - name: Install project Android Gradle template
+        run: |
+          godot --headless --editor --path . --install-android-build-template --quit
+          test -d android/build
 
       - name: Export Android APK
         run: |
