@@ -18,6 +18,14 @@ static func build(parent: Node3D) -> void:
     parent.add_child(sun)
 
     _box(parent, Vector3(0, -0.25, 0), Vector3(100, 0.5, 100), Color("#56884c"))
+    var floor_body := StaticBody3D.new()
+    floor_body.position = Vector3(0, -0.25, 0)
+    var floor_collision := CollisionShape3D.new()
+    var floor_shape := BoxShape3D.new()
+    floor_shape.size = Vector3(100, 0.5, 100)
+    floor_collision.shape = floor_shape
+    floor_body.add_child(floor_collision)
+    parent.add_child(floor_body)
     _box(parent, Vector3(0, 0.02, 0), Vector3(13, 0.08, 100), Color("#45494d"))
     _box(parent, Vector3(0, 0.08, 0), Vector3(0.22, 0.04, 100), Color("#f5d76e"))
 
@@ -50,6 +58,13 @@ static func build(parent: Node3D) -> void:
     body.material_override = skin
     body.position.y = 0.9
     player.add_child(body)
+    var avatar_collision := CollisionShape3D.new()
+    var avatar_shape := CapsuleShape3D.new()
+    avatar_shape.radius = 0.42
+    avatar_shape.height = 1.8
+    avatar_collision.shape = avatar_shape
+    avatar_collision.position.y = 0.9
+    player.add_child(avatar_collision)
     var camera := Camera3D.new()
     camera.position = Vector3(0, 5.5, 9)
     camera.rotation_degrees = Vector3(-22, 0, 0)
