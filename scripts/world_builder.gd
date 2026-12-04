@@ -1,50 +1,159 @@
 extends RefCounted
 class_name WorldBuilder
 
+# Stylised, low-poly Ghana-inspired town. All geometry is generated locally:
+# no paid assets, downloads, or network connection are required at runtime.
 static func build(parent: Node3D) -> void:
+    _build_lighting(parent)
+    _build_ground(parent)
+    _build_road(parent)
+    _build_town(parent)
+    _build_greenery(parent)
+    _build_street_furniture(parent)
+    _build_player(parent)
+
+static func _build_lighting(parent: Node3D) -> void:
     var env_node := WorldEnvironment.new()
     var env := Environment.new()
+    var sky := Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color("#2676b7")
+    sky_material.sky_horizon_color = Color("#b9e5f2")
+    sky_material.ground_bottom_color = Color("#526b55")
+    sky_material.ground_horizon_color = Color("#c8d9b9")
+    sky_material.sun_angle_max = 18.0
+    sky.sky_material = sky_material
     env.background_mode = Environment.BG_SKY
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.72, 0.78, 0.86)
-    env.ambient_light_energy = 0.65
+    env.sky = sky
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    env.ambient_light_energy = 0.8
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.fog_enabled = true
+    env.fog_light_color = Color("#b8d9e5")
+    env.fog_density = 0.0018
     env_node.environment = env
     parent.add_child(env_node)
 
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -28, 0)
-    sun.light_energy = 1.1
+    sun.light_color = Color("#fff1d4")
+    sun.light_energy = 1.25
     sun.shadow_enabled = true
+    sun.directional_shadow_max_distance = 65.0
     parent.add_child(sun)
 
-    _box(parent, Vector3(0, -0.25, 0), Vector3(100, 0.5, 100), Color("#56884c"))
-    var floor_body := StaticBody3D.new()
-    floor_body.position = Vector3(0, -0.25, 0)
-    var floor_collision := CollisionShape3D.new()
-    var floor_shape := BoxShape3D.new()
-    floor_shape.size = Vector3(100, 0.5, 100)
-    floor_collision.shape = floor_shape
-    floor_body.add_child(floor_collision)
-    parent.add_child(floor_body)
-    _box(parent, Vector3(0, 0.02, 0), Vector3(13, 0.08, 100), Color("#45494d"))
-    _box(parent, Vector3(0, 0.08, 0), Vector3(0.22, 0.04, 100), Color("#f5d76e"))
+static func _mat(hex_color: String, roughness := 0.82) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(hex_color)
+    material.roughness = roughness
+    return material
 
-    var palette: Array[Color] = [Color("#d98c55"), Color("#e5c58c"), Color("#d5a7a0"), Color("#8eb6a1"), Color("#c8b0d8")]
-    for i in range(12):
-        var x := -30.0 + float(i % 6) * 12.0
-        var z := -18.0 - float(i / 6) * 17.0
-        var height := 5.0 + float(i % 4) * 1.8
-        _box(parent, Vector3(x, height / 2.0, z), Vector3(7, height, 7), palette[i % palette.size()])
-        for floor in range(int(height / 2.0)):
-            for side in [-1, 1]:
-                _box(parent, Vector3(x + float(side) * 2.05, 1.5 + floor * 2.0, z + 3.56), Vector3(0.9, 0.9, 0.12), Color("#8bd0df"))
-        _box(parent, Vector3(x, 0.8, z + 3.58), Vector3(1.2, 1.6, 0.14), Color("#684a36"))
+static func _box(parent: Node3D, pos: Vector3, dimensions: Vector3, tint: String, rotation := Vector3.ZERO) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    node.mesh = mesh
+    node.position = pos
+    node.rotation_degrees = rotation
+    node.material_override = _mat(tint)
+    parent.add_child(node)
+    return node
 
-    for i in range(22):
-        var x := -34.0 + float((i * 13) % 68)
-        var z := 7.0 + float((i * 7) % 38)
-        _tree(parent, Vector3(x, 0, z))
+static func _sphere(parent: Node3D, pos: Vector3, radius: float, tint: String) -> void:
+    var node := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    node.mesh = mesh
+    node.position = pos
+    node.material_override = _mat(tint)
+    parent.add_child(node)
 
+static func _build_ground(parent: Node3D) -> void:
+    _box(parent, Vector3(0, -0.45, -12), Vector3(150, 0.8, 150), "#78a95c")
+    # Distant soft green hills give the skyline depth.
+    for i in range(9):
+        var x := -65.0 + float(i) * 16.0
+        _sphere(parent, Vector3(x, 2.0, -65.0 - float(i % 3) * 4.0), 13.0 + float(i % 3) * 2.0, ["#659b61", "#76a86a", "#88b779"][i % 3])
+
+static func _build_road(parent: Node3D) -> void:
+    _box(parent, Vector3(0, -0.015, -12), Vector3(12.5, 0.12, 150), "#424c55")
+    _box(parent, Vector3(-6.9, 0.08, -12), Vector3(1.15, 0.24, 150), "#d6c8a4")
+    _box(parent, Vector3(6.9, 0.08, -12), Vector3(1.15, 0.24, 150), "#d6c8a4")
+    for z in range(-82, 58, 9):
+        _box(parent, Vector3(0, 0.065, float(z)), Vector3(0.18, 0.035, 4.2), "#f7e5a1")
+    for side in [-1.0, 1.0]:
+        _box(parent, Vector3(side * 8.2, 0.08, -12), Vector3(1.8, 0.22, 150), "#d9c9a6")
+
+static func _build_town(parent: Node3D) -> void:
+    var wall_colors := ["#f0bd79", "#e8a77f", "#f0d5a0", "#d9b4a0", "#c8d9bd", "#e5c4a8"]
+    var roof_colors := ["#9c5140", "#a85c43", "#6f7882", "#b16a49"]
+    for i in range(14):
+        var side := -1.0 if i % 2 == 0 else 1.0
+        var row := int(i / 2)
+        var x := side * (15.0 + float(row % 2) * 4.0)
+        var z := 18.0 - float(row) * 19.0
+        var width := 8.0 + float(i % 3)
+        var depth := 8.0 + float((i + 1) % 3)
+        var height := 5.5 + float(i % 3) * 1.2
+        _make_building(parent, Vector3(x, 0, z), Vector3(width, height, depth), wall_colors[i % wall_colors.size()], roof_colors[i % roof_colors.size()], i)
+
+static func _make_building(parent: Node3D, origin: Vector3, size: Vector3, wall: String, roof: String, index: int) -> void:
+    var x := origin.x
+    var z := origin.z
+    var w := size.x
+    var h := size.y
+    var d := size.z
+    _box(parent, Vector3(x, h / 2.0, z), Vector3(w, h, d), wall)
+    # Contrasting flat roof and a raised parapet make the silhouette readable.
+    _box(parent, Vector3(x, h + 0.16, z), Vector3(w + 0.45, 0.32, d + 0.45), roof)
+    _box(parent, Vector3(x, h + 0.42, z - d * 0.42), Vector3(w + 0.25, 0.22, 0.28), "#f3d7a2")
+    var front_z := z + d / 2.0 + 0.075
+    # Ground-floor shopfront, door, and sign board.
+    _box(parent, Vector3(x, 1.45, front_z), Vector3(1.45, 2.7, 0.16), "#654b3a")
+    _box(parent, Vector3(x - 1.65, 1.8, front_z + 0.015), Vector3(1.55, 1.85, 0.18), "#7bc6d5")
+    _box(parent, Vector3(x + 1.65, 1.8, front_z + 0.015), Vector3(1.55, 1.85, 0.18), "#7bc6d5")
+    _box(parent, Vector3(x, 3.35, front_z + 0.12), Vector3(w * 0.72, 0.52, 0.22), ["#315c75", "#80523d", "#3c765f"][index % 3])
+    var sign := Label3D.new()
+    sign.text = ["MARKET", "BOOKS", "FAMILY HOME", "BAKERY", "CLINIC", "WORKSHOP"][index % 6]
+    sign.font_size = 30
+    sign.pixel_size = 0.012
+    sign.position = Vector3(x, 3.27, front_z + 0.26)
+    sign.modulate = Color.WHITE
+    parent.add_child(sign)
+    # Upper windows and simple projecting sunshades.
+    for column in range(2):
+        var wx := x + (float(column) - 0.5) * (w * 0.48)
+        _box(parent, Vector3(wx, h * 0.68, front_z), Vector3(1.55, 1.25, 0.16), "#73b9cb")
+        _box(parent, Vector3(wx, h * 0.68 + 0.7, front_z + 0.12), Vector3(1.9, 0.16, 0.5), "#f2d19a")
+
+static func _build_greenery(parent: Node3D) -> void:
+    for i in range(30):
+        var x := -42.0 + float((i * 17) % 84)
+        var z := 10.0 + float((i * 11) % 58)
+        if absf(x) < 10.0:
+            continue
+        _tree(parent, Vector3(x, 0, z), i)
+
+static func _tree(parent: Node3D, pos: Vector3, index: int) -> void:
+    _box(parent, pos + Vector3(0, 1.35, 0), Vector3(0.48, 2.7, 0.48), "#765039")
+    var greens := ["#3f874e", "#4e9955", "#69a95b", "#397b48"]
+    _sphere(parent, pos + Vector3(0, 3.35, 0), 1.55, greens[index % greens.size()])
+    _sphere(parent, pos + Vector3(0.9, 3.0, 0.1), 0.95, greens[(index + 1) % greens.size()])
+    _sphere(parent, pos + Vector3(-0.85, 3.0, -0.1), 0.95, greens[(index + 2) % greens.size()])
+
+static func _build_street_furniture(parent: Node3D) -> void:
+    for z in range(24, -72, -16):
+        _box(parent, Vector3(-8.8, 2.25, float(z)), Vector3(0.18, 4.5, 0.18), "#58616a")
+        _box(parent, Vector3(-8.8, 4.55, float(z)), Vector3(1.3, 0.16, 0.55), "#e7dfbd")
+        _sphere(parent, Vector3(-8.8, 4.35, float(z)), 0.22, "#fff0b2")
+    # Small colourful market stalls near the player spawn.
+    for i in range(3):
+        var x := 11.5 + float(i) * 4.2
+        _box(parent, Vector3(x, 1.15, 5.0), Vector3(3.4, 2.3, 2.5), ["#d88d55", "#6d9c78", "#d8b45e"][i])
+        _box(parent, Vector3(x, 2.55, 5.0), Vector3(3.8, 0.28, 2.9), ["#d95e4f", "#4d88ad", "#e4c56a"][i])
+
+static func _build_player(parent: Node3D) -> void:
     var player := CharacterBody3D.new()
     player.name = "ExplorerAvatar"
     player.set_script(load("res://scripts/player_controller.gd"))
@@ -53,11 +162,11 @@ static func build(parent: Node3D) -> void:
     capsule.radius = 0.42
     capsule.height = 1.8
     body.mesh = capsule
-    var skin := StandardMaterial3D.new()
-    skin.albedo_color = Color("#b9784d")
-    body.material_override = skin
+    body.material_override = _mat("#b9784d")
     body.position.y = 0.9
     player.add_child(body)
+    var shirt := _box(player, Vector3(0, 1.05, -0.03), Vector3(0.78, 0.72, 0.48), "#287f91")
+    shirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     var avatar_collision := CollisionShape3D.new()
     var avatar_shape := CapsuleShape3D.new()
     avatar_shape.radius = 0.42
@@ -66,34 +175,10 @@ static func build(parent: Node3D) -> void:
     avatar_collision.position.y = 0.9
     player.add_child(avatar_collision)
     var camera := Camera3D.new()
-    camera.position = Vector3(0, 5.5, 9)
-    camera.rotation_degrees = Vector3(-22, 0, 0)
+    camera.position = Vector3(0, 7.0, 12.5)
+    camera.rotation_degrees = Vector3(-25, 0, 0)
     camera.current = true
+    camera.fov = 68.0
     player.add_child(camera)
-    player.position = Vector3(0, 0, 5)
+    player.position = Vector3(0, 0, 11)
     parent.add_child(player)
-
-static func _box(parent: Node3D, pos: Vector3, dimensions: Vector3, tint: Color) -> void:
-    var mesh_node := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = dimensions
-    mesh_node.mesh = mesh
-    mesh_node.position = pos
-    var material := StandardMaterial3D.new()
-    material.albedo_color = tint
-    material.roughness = 0.82
-    mesh_node.material_override = material
-    parent.add_child(mesh_node)
-
-static func _tree(parent: Node3D, pos: Vector3) -> void:
-    _box(parent, pos + Vector3(0, 1.0, 0), Vector3(0.35, 2.0, 0.35), Color("#79533b"))
-    var crown := MeshInstance3D.new()
-    var sphere := SphereMesh.new()
-    sphere.radius = 1.15
-    sphere.height = 2.3
-    crown.mesh = sphere
-    crown.position = pos + Vector3(0, 2.5, 0)
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color("#3e8a50")
-    crown.material_override = material
-    parent.add_child(crown)
