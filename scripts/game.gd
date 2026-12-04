@@ -164,7 +164,7 @@ func _check_answer(choice_index: int) -> void:
     if choice_index == int(current_mission.correct_index):
         question_active = false
         var mission_id := str(current_mission.id)
-        var already_completed := profile.completed.has(mission_id)
+        var already_completed: bool = profile.completed.has(mission_id)
         if not already_completed:
             profile.completed.append(mission_id)
             profile.coins = int(profile.coins) + int(current_mission.reward)
