@@ -39,6 +39,7 @@ static func build(parent: Node3D) -> void:
 
     var player := CharacterBody3D.new()
     player.name = "ExplorerAvatar"
+    player.set_script(load("res://scripts/player_controller.gd"))
     var body := MeshInstance3D.new()
     var capsule := CapsuleMesh.new()
     capsule.radius = 0.42
