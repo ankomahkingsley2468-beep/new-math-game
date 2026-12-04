@@ -157,23 +157,35 @@ static func _build_player(parent: Node3D) -> void:
     var player := CharacterBody3D.new()
     player.name = "ExplorerAvatar"
     player.set_script(load("res://scripts/player_controller.gd"))
-    var body := MeshInstance3D.new()
-    var capsule := CapsuleMesh.new()
-    capsule.radius = 0.42
-    capsule.height = 1.8
-    body.mesh = capsule
-    body.material_override = _mat("#b9784d")
-    body.position.y = 0.9
-    player.add_child(body)
-    var shirt := _box(player, Vector3(0, 1.05, -0.03), Vector3(0.78, 0.72, 0.48), "#287f91")
-    shirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+    # A friendly, stylised low-poly adventurer assembled from lightweight meshes.
+    # These locally generated parts keep the APK fully offline and asset-free.
+    _avatar_capsule(player, Vector3(0, 1.02, 0), 0.38, 0.82, "#b9784d")
+    _avatar_sphere(player, Vector3(0, 1.86, 0), 0.39, "#8d563d")
+    _avatar_sphere(player, Vector3(0, 2.08, 0.02), 0.37, "#b9784d")
+    _avatar_sphere(player, Vector3(0, 2.28, 0.015), 0.37, "#292b35")
+    _avatar_sphere(player, Vector3(-0.13, 2.10, 0.34), 0.045, "#24252a")
+    _avatar_sphere(player, Vector3(0.13, 2.10, 0.34), 0.045, "#24252a")
+    _avatar_sphere(player, Vector3(-0.13, 2.11, 0.38), 0.018, "#ffffff")
+    _avatar_sphere(player, Vector3(0.13, 2.11, 0.38), 0.018, "#ffffff")
+
+    _avatar_capsule(player, Vector3(-0.48, 1.05, 0), 0.14, 0.68, "#b9784d")
+    _avatar_capsule(player, Vector3(0.48, 1.05, 0), 0.14, 0.68, "#b9784d")
+    _avatar_capsule(player, Vector3(-0.20, 0.30, 0), 0.17, 0.62, "#344b78")
+    _avatar_capsule(player, Vector3(0.20, 0.30, 0), 0.17, 0.62, "#344b78")
+    _box(player, Vector3(-0.20, 0.09, 0.10), Vector3(0.34, 0.18, 0.52), "#493b34")
+    _box(player, Vector3(0.20, 0.09, 0.10), Vector3(0.34, 0.18, 0.52), "#493b34")
+    _box(player, Vector3(0, 1.12, -0.31), Vector3(0.58, 0.72, 0.28), "#d18a43")
+    _box(player, Vector3(0, 1.48, 0.02), Vector3(0.76, 0.62, 0.46), "#287f91")
+
     var avatar_collision := CollisionShape3D.new()
     var avatar_shape := CapsuleShape3D.new()
     avatar_shape.radius = 0.42
-    avatar_shape.height = 1.8
+    avatar_shape.height = 2.1
     avatar_collision.shape = avatar_shape
-    avatar_collision.position.y = 0.9
+    avatar_collision.position.y = 1.05
     player.add_child(avatar_collision)
+
     var camera := Camera3D.new()
     camera.position = Vector3(0, 7.0, 12.5)
     camera.rotation_degrees = Vector3(-25, 0, 0)
@@ -182,3 +194,23 @@ static func _build_player(parent: Node3D) -> void:
     player.add_child(camera)
     player.position = Vector3(0, 0, 11)
     parent.add_child(player)
+
+static func _avatar_capsule(parent: Node3D, pos: Vector3, radius: float, height: float, tint: String) -> void:
+    var node := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    node.mesh = mesh
+    node.position = pos
+    node.material_override = _mat(tint)
+    parent.add_child(node)
+
+static func _avatar_sphere(parent: Node3D, pos: Vector3, radius: float, tint: String) -> void:
+    var node := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    node.mesh = mesh
+    node.position = pos
+    node.material_override = _mat(tint)
+    parent.add_child(node)
