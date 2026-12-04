@@ -79,6 +79,9 @@ jobs:
 
       - name: Install project Android Gradle template
         run: |
+          set -eux
+          adb start-server
+          adb devices
           godot --headless --editor --path . --install-android-build-template --quit
           test -d android/build
 
